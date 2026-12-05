@@ -291,12 +291,11 @@ final class FolderWatcherTests: XCTestCase {
     /// truncates and rewrites it — same inode, same birth date, same directory
     /// entry — and that has to land as a second arrival.
     ///
-    /// Both halves are exercised here. The identity has to differ (fixed in
-    /// #88, by hashing size and mtime), and *something has to notice the write
-    /// at all*: nothing else in this folder changes, which is precisely what a
+    /// Both halves are exercised here. The identity has to differ (the token
+    /// hashes size and mtime), and *something has to notice the write at
+    /// all*: nothing else in this folder changes, which is precisely what a
     /// directory kqueue could not see and what FSEvents reports as
-    /// `ItemModified`. The crutch this test used to need — a second file
-    /// created purely to fire an event — is gone.
+    /// `ItemModified`.
     func testAFileRewrittenInPlaceLandsAgainWithNoOtherChangeInTheFolder() throws {
         let directory = try makeTemporaryDirectory()
         let target = directory.appending(path: "slow.bin")
@@ -403,7 +402,7 @@ final class FolderWatcherTests: XCTestCase {
 
         // The control: the same folder, started with no position. It must not
         // replay any of that history — which is what a folder perch just added
-        // does, and what every launch did before positions were persisted.
+        // does.
         // Asserted by making it speak rather than by sleeping and hoping: it
         // is given a brand-new file, and the *first* thing it ever reports has
         // to be newer than the replay above, not one of the writes it was
@@ -469,8 +468,8 @@ final class FolderWatcherTests: XCTestCase {
     /// The writers here append *continuously* — faster than
     /// `probeInterval × requiredStableProbes`. Growing in slower bursts leaves
     /// a quiet window between them, and the probe promotes on each one, which
-    /// is D2's intended "replaced contents are a new arrival" and not what this
-    /// test is about.
+    /// is the intended "replaced contents are a new arrival" (the `curl -o`
+    /// rewrite test above) and not what this test is about.
     func testTwoFilesGrowingAtOnceBothLand() throws {
         let directory = try makeTemporaryDirectory()
         let log = ImportLog()
@@ -530,7 +529,7 @@ final class FolderWatcherTests: XCTestCase {
         XCTAssertEqual(log.importedNames, ["scan.pdf"])
     }
 
-    /// D1: the ledger records arrivals that *landed*. A file whose staging
+    /// The ledger records arrivals that *landed*. A file whose staging
     /// failed has to be reachable again, or one transient error makes it
     /// permanently invisible to the watcher.
     func testAFailedImportIsRetriedOnTheNextEvent() throws {
