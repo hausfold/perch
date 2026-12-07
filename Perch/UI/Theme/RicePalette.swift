@@ -141,8 +141,6 @@ struct RicePalette: Equatable {
         )
     }
 
-    // MARK: - Painting helpers
-
     // MARK: - The accent
 
     /// Move the accent, as `~/.config/perch/config.json` asks.
@@ -163,6 +161,8 @@ struct RicePalette: Equatable {
         moved.onAccent = Self.ink(on: Self.luminance(rgb), darkInk, lightInk)
         return moved
     }
+
+    // MARK: - Painting helpers
 
     /// A drop shadow that works in both polarities. `alpha` is the dark-palette
     /// value; on a light palette the same black at the same weight reads as
@@ -299,8 +299,8 @@ enum RiceFiles {
 
     /// `~`-abbreviated for display only, against the real home — inside the
     /// sandbox `NSHomeDirectory()` is the container, so `abbreviatingWithTilde`
-    /// would leave a container path untouched and a `~/.config` path unchanged
-    /// only by accident. Display, never a path anyone opens.
+    /// would abbreviate against the container and leave a real `~/.config` path
+    /// spelled out in full. Display, never a path anyone opens.
     static func abbreviate(_ path: String) -> String {
         let root = home.path
         // The separator matters: a bare prefix test turns `/Users/julien` into
@@ -327,10 +327,10 @@ enum RiceFiles {
 /// are not its own. Delete it (or haus's `theme` option) and the compiled-in
 /// nebelung pair applies, accented with its own green.
 ///
-/// There is no accent picker in Settings and there won't be: the shelf is a
-/// five-second surface, and "follow haus" is the feature. This file is the
-/// hidden setting — a standalone install can write it by hand, where a literal
-/// `"#rrggbb"` is accepted as well as a role name.
+/// There is no theme or accent picker in Settings and there won't be: the
+/// shelf is a five-second surface, and "follow haus" is the feature. This file
+/// is the hidden setting — a standalone install can write it by hand, where a
+/// literal `"#rrggbb"` is accepted as well as a role name.
 struct RiceThemeDefaults: Decodable, Equatable {
     let themeDark: String?
     let themeLight: String?
@@ -343,12 +343,11 @@ struct RiceThemeDefaults: Decodable, Equatable {
     var accent: String? = nil
 
     /// The proportional family the shelf sets its text in — a family *name*,
-    /// not a file. Absent means macOS's own, which is what perch drew before
-    /// this key existed. Colour is not the only thing a desktop has an opinion
-    /// about, and `haus.fonts.sans.name` is where this one comes from; a
-    /// standalone install writes it here by hand, like the accent. Perch
-    /// installs no fonts, so a family this Mac doesn't have falls back to the
-    /// system face silently — see `AppFont`.
+    /// not a file. Absent means macOS's own. Colour is not the only thing a
+    /// desktop has an opinion about, and `haus.fonts.sans.name` is where this
+    /// one comes from; a standalone install writes it here by hand, like the
+    /// accent. Perch installs no fonts, so a family this Mac doesn't have
+    /// falls back to the system face silently — see `AppFont`.
     var fontFamily: String? = nil
 
     static func load(from url: URL = RiceFiles.configFile) -> RiceThemeDefaults? {
@@ -360,9 +359,6 @@ struct RiceThemeDefaults: Decodable, Equatable {
 /// Turns the two inputs perch has — the macOS appearance and whatever haus
 /// wrote — into one palette. Precedence: **config.json › compiled-in nebelung**,
 /// with the system appearance choosing which half of the pair applies.
-///
-/// There is deliberately no in-app theme picker: the shelf is a five-second
-/// surface with no room for one, and "follow haus" is the whole feature.
 enum RiceTheme {
     /// Is macOS itself in Light Mode? `NSApp.appearance` is nil unless something
     /// forced an app-wide appearance, so while it is nil `effectiveAppearance`
